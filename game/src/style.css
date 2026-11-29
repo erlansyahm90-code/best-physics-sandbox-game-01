@@ -73,7 +73,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1712;
   font-weight: 700; opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
 #flash.show { opacity: 1; }
 #hint { position: absolute; bottom: 16px; left: 14px; font-size: 12px; opacity: 0.75;
-  background: rgba(0,0,0,0.4); padding: 5px 9px; border-radius: 8px; }
+  background: rgba(0,0,0,0.4); padding: 5px 9px; border-radius: 8px;
+  max-width: 268px; line-height: 1.45; }
 
 #title-screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at center, rgba(30,20,10,0.55), rgba(15,10,5,0.88));

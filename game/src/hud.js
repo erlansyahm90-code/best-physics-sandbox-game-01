@@ -24,7 +24,7 @@ export function createHud(ctx) {
     </div>
     <div id="banner" class="hidden"><div id="banner-title"></div><div id="banner-sub"></div><div id="banner-stars"></div></div>
     <div id="flash"></div>
-    <div id="hint">Click a part, then click the yard to place · R rotate · right-drag orbit · wheel zoom</div>
+    <div id="hint">Click a part, click the yard to place · R rotate · right-drag orbit · wheel zoom</div>
     <div id="title-screen">
       <div class="title-inner">
         <h1>CRASH<span>WORKS</span></h1>
@@ -89,12 +89,12 @@ export function createHud(ctx) {
   document.getElementById('btn-reset').addEventListener('click', () => ctx.resetBuild());
 
   let flashTimer = null;
-  function flash(msg) {
+  function flash(msg, holdMs = 2200) {
     const el = document.getElementById('flash');
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    flashTimer = setTimeout(() => el.classList.remove('show'), holdMs);
   }
 
   function showBanner(title, sub, stars) {

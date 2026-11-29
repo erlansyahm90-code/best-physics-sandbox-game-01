@@ -155,17 +155,22 @@ export function createChallenges(ctx) {
       group.add(w);
       wheels.push(w);
     }
-    // A red balloon tied to the cart (visual; it rides along).
+    // A red balloon tied to the cart (visual; it rides along). It lives in
+    // the scene, NOT in the cart group: the group inherits the rolling body's
+    // quaternion, which would swing the balloon under the cart mid-crossing.
+    // syncVisuals parks it above the cart in world space every frame.
     const balloonMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.42, 18, 14),
       new THREE.MeshStandardMaterial({ color: 0xe23b5e, roughness: 0.35 }),
     );
-    balloonMesh.position.set(-0.2, 1.75, 0);
+    balloonMesh.position.set(-6.2, 1.75, 0);
     balloonMesh.castShadow = true;
-    group.add(balloonMesh);
+    scene.add(balloonMesh);
     const stringGeo = new THREE.BufferGeometry();
-    stringGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([ -0.2, 1.35, 0, -0.2, 0.95, 0 ]), 3));
-    group.add(new THREE.Line(stringGeo, new THREE.LineBasicMaterial({ color: 0x333333 })));
+    stringGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([ -6.2, 1.33, 0, -6.2, 0.75, 0 ]), 3));
+    const stringLine = new THREE.Line(stringGeo, new THREE.LineBasicMaterial({ color: 0x333333 }));
+    stringLine.frustumCulled = false;
+    scene.add(stringLine);
     group.position.set(-6, 0, 0);
     scene.add(group);
     // Round physics body: a cylinder rolls up over the deck's 0.12 m lip, where
@@ -180,8 +185,8 @@ export function createChallenges(ctx) {
     body.userData = { kind: 'cart' };
     phys.world.addBody(body);
     phys.watchBody(body);
-    cart = { group, body, wheels, home: { pos: body.position.clone(), quat: body.quaternion.clone() } };
-    props.push({ mesh: group, body, kind: 'cart', home: cart.home });
+    cart = { group, body, wheels, balloonMesh, stringLine, home: { pos: body.position.clone(), quat: body.quaternion.clone() } };
+    props.push({ mesh: group, body, kind: 'cart', home: cart.home, extra: [balloonMesh, stringLine] });
     // Flag platform on the far side.
     const pole = new THREE.Mesh(
       new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8),
@@ -405,9 +410,25 @@ export function createChallenges(ctx) {
     }
     if (cart) {
       cart.group.position.set(cart.body.position.x, cart.body.position.y - 0.45, cart.body.position.z);
-      cart.group.quaternion.set(cart.body.quaternion.x, cart.body.quaternion.y, cart.body.quaternion.z, cart.body.quaternion.w);
+      // The group stays upright: the rolling body's quaternion would pitch
+      // the bed and load through a full tumble as the cart crosses (the same
+      // bug that swung the balloon under the bridge). The wheels carry the
+      // rolling read on their own spin.
+      cart.group.quaternion.identity();
       const spin = cart.body.velocity.x * 0.016 / 0.26;
       for (const w of cart.wheels) w.rotation.y += spin;
+      // The balloon floats above the cart in world space, whatever the
+      // rolling body does: string from the crate load up to the balloon.
+      if (cart.balloonMesh) {
+        const bx = cart.body.position.x - 0.2;
+        const by = cart.body.position.y + 1.3;
+        const bz = cart.body.position.z;
+        cart.balloonMesh.position.set(bx, by, bz);
+        const sp = cart.stringLine.geometry.attributes.position.array;
+        sp[0] = bx; sp[1] = by - 0.44; sp[2] = bz;
+        sp[3] = bx; sp[4] = cart.body.position.y + 0.72; sp[5] = bz;
+        cart.stringLine.geometry.attributes.position.needsUpdate = true;
+      }
     }
     updateBall();
   }

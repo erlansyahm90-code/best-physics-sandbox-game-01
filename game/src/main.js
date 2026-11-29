@@ -445,6 +445,7 @@ ctx.screenPos = function screenPos(x, y, z) {
 ctx.placeAt = function placeAt(type, x, y, z, rotY = 0) {
   return addPart(type, { x, y, z }, rotY, { force: ctx.mode === 'play' });
 };
+ctx.fireRocket = fireRocket;
 ctx.weldParts = function weldParts(a, b) {
   const c = new CANNON.LockConstraint(a.body, b.body, { maxForce: 1e4 });
   ctx.phys.world.addConstraint(c);

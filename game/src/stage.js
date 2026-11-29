@@ -122,6 +122,104 @@ export function buildTextures() {
   return { wood, steel, crate, rubber, concrete, goldFace, egg, flag, rocketPaint };
 }
 
+// Perimeter dressing — the "junkyard circus" identity: tire stacks, traffic
+// cones, junk piles and a string of bunting flags around the yard edge.
+// Visual only (no physics bodies), parked outside the play area, built from
+// the textures and geometries already in the project so first load stays put.
+function buildDressing(scene, textures) {
+  const g = new THREE.Group();
+  const rubberMat = new THREE.MeshStandardMaterial({ map: textures.rubber, roughness: 0.95 });
+  const woodMat = new THREE.MeshStandardMaterial({ map: textures.wood, roughness: 0.85 });
+  const crateMat = new THREE.MeshStandardMaterial({ map: textures.crate, roughness: 0.85 });
+  const steelMat = new THREE.MeshStandardMaterial({ map: textures.steel, roughness: 0.5, metalness: 0.5 });
+  const coneMat = new THREE.MeshStandardMaterial({ color: 0xc96a35, roughness: 0.7 });
+  const bandMat = new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.7 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.9 });
+
+  function dress(mesh, x, y, z, ry = 0) {
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = ry;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+    return mesh;
+  }
+
+  // Tire stacks along the edges.
+  const tireGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.26, 16);
+  for (const [x, z, n] of [[-11.8, -6.6, 3], [11.9, -6.4, 2], [-12.4, 3.4, 2], [12.6, 4.2, 3], [-6.5, -7.1, 2], [7.8, 6.9, 2]]) {
+    for (let i = 0; i < n; i += 1) dress(new THREE.Mesh(tireGeo, rubberMat), x, 0.13 + i * 0.27, z, i * 0.7);
+  }
+
+  // Traffic cones dotted around the rim.
+  const coneGeo = new THREE.ConeGeometry(0.22, 0.55, 12);
+  const coneBandGeo = new THREE.CylinderGeometry(0.125, 0.16, 0.12, 12);
+  const coneBaseGeo = new THREE.BoxGeometry(0.4, 0.04, 0.4);
+  for (const [x, z, r] of [[-9.5, -6.9, 0.4], [9.8, -7.0, 1.2], [-12.8, -2.5, 2.1], [13.0, -1.5, 0.9], [5.5, -7.2, 1.7], [-3.8, 7.3, 2.8]]) {
+    const cone = new THREE.Group();
+    const c = new THREE.Mesh(coneGeo, coneMat); c.position.y = 0.3;
+    const b = new THREE.Mesh(coneBandGeo, bandMat); b.position.y = 0.3;
+    const bs = new THREE.Mesh(coneBaseGeo, coneMat); bs.position.y = 0.02;
+    cone.add(c, b, bs);
+    dress(cone, x, 0, z, r);
+  }
+
+  // Junk piles in the corners: crates, a leaning plank, a steel barrel.
+  const barrelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.9, 12);
+  const crateGeo = new THREE.BoxGeometry(0.7, 0.7, 0.7);
+  const plankGeo = new THREE.BoxGeometry(2.4, 0.12, 0.35);
+  for (const [x, z, flip] of [[-11.6, 6.8, 1], [11.9, 6.7, -1], [-12.9, -5.2, 1]]) {
+    dress(new THREE.Mesh(crateGeo, crateMat), x, 0.35, z, 0.3 * flip);
+    dress(new THREE.Mesh(crateGeo, crateMat), x + 0.55 * flip, 0.35, z - 0.4, -0.2 * flip);
+    dress(new THREE.Mesh(crateGeo, crateMat), x + 0.2 * flip, 1.05, z - 0.15, 0.8 * flip);
+    dress(new THREE.Mesh(barrelGeo, steelMat), x - 0.7 * flip, 0.45, z + 0.3);
+    const lean = dress(new THREE.Mesh(plankGeo, woodMat), x + 0.3 * flip, 0.75, z + 0.55, 0.5 * flip);
+    lean.rotation.z = 0.5 * flip;
+  }
+
+  // Bunting: three poles across the back edge, two sagging strings of
+  // triangular flags in desaturated circus colours.
+  const poleGeo = new THREE.CylinderGeometry(0.05, 0.07, 3.4, 8);
+  for (const x of [-12.8, 0, 12.8]) dress(new THREE.Mesh(poleGeo, poleMat), x, 1.7, -7.45);
+  const flagCols = [0xc96f4a, 0xd9b36a, 0x7a9cc4, 0x9db38a, 0xbf8a70];
+  const triGeo = new THREE.BufferGeometry();
+  triGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+    -0.17, 0, 0, 0.17, 0, 0, 0, -0.36, 0,
+  ]), 3));
+  triGeo.computeVertexNormals();
+  const linePts = [];
+  let flagIdx = 0;
+  for (const [x0, x1] of [[-12.8, 0], [0, 12.8]]) {
+    const z = -7.45, y0 = 3.32, sag = 0.55, steps = 26;
+    let prev = null;
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps;
+      const p = new THREE.Vector3(
+        x0 + (x1 - x0) * t,
+        y0 - Math.sin(t * Math.PI) * sag,
+        z + Math.sin(t * Math.PI) * 0.3,
+      );
+      if (prev) linePts.push(prev.x, prev.y, prev.z, p.x, p.y, p.z);
+      prev = p;
+      if (i > 0 && i < steps && i % 2 === 0) {
+        const flag = new THREE.Mesh(triGeo, new THREE.MeshBasicMaterial({
+          color: flagCols[flagIdx % flagCols.length], side: THREE.DoubleSide, fog: true,
+        }));
+        flagIdx += 1;
+        flag.position.copy(p);
+        flag.rotation.y = (flagIdx % 3 - 1) * 0.22;
+        g.add(flag);
+      }
+    }
+  }
+  const lineGeo = new THREE.BufferGeometry();
+  lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(linePts), 3));
+  const buntingLine = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0x4a3a28, fog: true }));
+  buntingLine.frustumCulled = false;
+  g.add(buntingLine);
+
+  scene.add(g);
+}
+
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -189,9 +287,15 @@ export function createStage(canvas) {
   craneArm.position.set(24, 9.5, -20); craneArm.rotation.z = 0.12; silhouettes.add(craneArm);
   const craneMast = new THREE.Mesh(new THREE.BoxGeometry(0.6, 9.5, 0.6), silMat);
   craneMast.position.set(17, 4.75, -20); silhouettes.add(craneMast);
+  // A cable + hanging crate off the crane arm, so the silhouette reads as a crane.
+  const craneCable = new THREE.Mesh(new THREE.BoxGeometry(0.09, 3.6, 0.09), silMat);
+  craneCable.position.set(29.5, 7.6, -20); silhouettes.add(craneCable);
+  const craneLoad = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), silMat);
+  craneLoad.position.set(29.5, 5.1, -20); craneLoad.rotation.y = 0.4; silhouettes.add(craneLoad);
   scene.add(silhouettes);
 
   const textures = buildTextures();
+  buildDressing(scene, textures);
 
   // Ground slab (rebuilt per challenge by challenges.js through setGround).
   const groundMat = new THREE.MeshStandardMaterial({ map: textures.concrete, roughness: 0.95, metalness: 0 });

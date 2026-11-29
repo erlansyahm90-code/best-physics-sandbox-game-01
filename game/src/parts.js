@@ -131,13 +131,33 @@ export function createPartBody(type, phys, pos, quatY = 0) {
 
 // --- challenge props (not in the toolbar) ---------------------------------
 export function createCrownMesh(textures) {
-  const geo = new THREE.BoxGeometry(0.72, 0.72, 0.72);
-  const face = new THREE.MeshStandardMaterial({ map: textures.goldFace, roughness: 0.25, metalness: 0.85 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xf5b90d, roughness: 0.25, metalness: 0.9 });
-  const mats = [gold, gold, gold, gold, face, gold];
-  const mesh = new THREE.Mesh(geo, mats);
-  mesh.castShadow = true; mesh.receiveShadow = true;
-  return mesh;
+  // A real crown, not a gold box: a metallic band, a rim ring, six triangular
+  // teeth around the rim and a red jewel on the front — reads as a crown at
+  // screenshot distance. Overall ~0.70 tall, ~0.86 across, centred on origin
+  // so the existing box body (0.72) stays a fair fit.
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf5b90d, roughness: 0.28, metalness: 0.9 });
+  const goldDark = new THREE.MeshStandardMaterial({ color: 0xd99a00, roughness: 0.38, metalness: 0.85 });
+  const group = new THREE.Group();
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.43, 0.34, 14), goldDark);
+  band.position.y = -0.19;
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.07, 14), gold);
+  rim.position.y = -0.03;
+  group.add(band, rim);
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * Math.PI * 2;
+    const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.36, 4), gold);
+    tooth.position.set(Math.sin(a) * 0.34, 0.16, Math.cos(a) * 0.34);
+    tooth.rotation.y = a + Math.PI / 4;
+    group.add(tooth);
+  }
+  const jewel = new THREE.Mesh(
+    new THREE.SphereGeometry(0.085, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0xc22333, roughness: 0.2, metalness: 0.3 }),
+  );
+  jewel.position.set(0, -0.19, 0.42);
+  group.add(jewel);
+  group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return group;
 }
 export function createCrownBody(phys, pos) {
   const body = new CANNON.Body({ mass: 1.6, material: phys.mats.steel });
