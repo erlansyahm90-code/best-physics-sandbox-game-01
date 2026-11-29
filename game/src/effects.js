@@ -65,11 +65,20 @@ export function createEffects(scene, addShake) {
   }
 
   function impact(p, speed, hard) {
-    const n = Math.min(26, 4 + Math.floor(speed * 2.4));
-    burst(p, n, 1.2 + speed * 0.32, 0xcbb59a);
-    if (speed > 4) chips(p, Math.min(6, Math.floor(speed / 2)));
-    addShake(Math.min(0.3, speed * 0.03));
+    const n = Math.min(36, 5 + Math.floor(speed * 3.2));
+    burst(p, n, 1.35 + speed * 0.38, 0xcbb59a);
+    if (speed > 4) chips(p, Math.min(7, Math.floor(speed / 2)));
+    addShake(Math.min(0.44, speed * 0.045));
     if (hard) hitPause = 0.06; // 0,06 s hit-pause ONLY on very hard hits
+  }
+
+  // Win celebration: a three-colour confetti volley + chips, fired at the
+  // winning object so the moment reads even in a still frame.
+  function celebrate(p) {
+    burst(p, 30, 3.1, 0xffd76a, 2.7);
+    burst(p, 22, 2.6, 0xff8a5a, 2.3);
+    burst(p, 22, 2.6, 0x9fd8ff, 2.3);
+    chips(p, 6);
   }
 
   function update(dt) {
@@ -102,5 +111,5 @@ export function createEffects(scene, addShake) {
     }
   }
 
-  return { burst, chips, impact, update, getHitPause: () => hitPause };
+  return { burst, chips, impact, celebrate, update, getHitPause: () => hitPause };
 }

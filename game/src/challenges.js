@@ -30,6 +30,7 @@ export function createChallenges(ctx) {
   let stallSince = 0;
   let playStartedAt = 0;
   let lastResult = null;
+  let crownStartY = 2.82; // crown rest height in setupCrown; the meter drains from here
 
   const groundMat = stage.groundMat;
 
@@ -246,6 +247,11 @@ export function createChallenges(ctx) {
     else setupFree();
     ctx.hud.setChallenge(name);
     ctx.hud.setPartsUsed(0, ctx.budget);
+    // Progress meter starts full for the active challenge; free build has none.
+    if (name === 'crown') ctx.hud.setMeter('CROWN HEIGHT', 1, '100%');
+    else if (name === 'bridge') ctx.hud.setMeter('CART PROGRESS', 0, '0%');
+    else if (name === 'cargo') ctx.hud.setMeter('CARGO INTEGRITY', 1, '100%');
+    else ctx.hud.hideMeter();
   }
 
   // --- wrecking ball ----------------------------------------------------------
@@ -326,6 +332,13 @@ export function createChallenges(ctx) {
     ctx.hud.showBanner(title, sub, stars);
     ctx.sfx.win();
     ctx.effects.burst(new THREE.Vector3(0, 2, 0), 30, 2.5, 0xffd76a);
+    // The win moment: slow-motion + a confetti volley at the winning object,
+    // so the achievement reads in play and in a screenshot alike.
+    const hero = crown || cart || egg;
+    const hp = hero && hero.body ? hero.body.position : null;
+    const at = hp ? new THREE.Vector3(hp.x, Math.max(1.2, hp.y + 0.4), hp.z) : new THREE.Vector3(0, 2, 0);
+    ctx.effects.celebrate(at);
+    if (ctx.startCelebration) ctx.startCelebration();
   }
 
   function lose(title, sub) {
@@ -392,7 +405,25 @@ export function createChallenges(ctx) {
   // Per-frame challenge upkeep in PLAY: the cart's motor pushes it toward the
   // flag. A finite force (not a forced velocity) so a collapsed bridge can
   // still stop it — and the cart's round body rolls over the deck's lip.
+  // Live progress meter: crown height / cart progress / cargo integrity,
+  // pushed every upkeep tick so it moves in play and in staged shots alike.
+  function updateMeter() {
+    if (!ctx.hud) return;
+    if (ctx.challenge === 'crown' && crown) {
+      const f = Math.max(0, Math.min(1, crown.body.position.y / crownStartY));
+      ctx.hud.setMeter('CROWN HEIGHT', f, `${Math.round(f * 100)}%`);
+    } else if (ctx.challenge === 'bridge' && cart) {
+      const f = Math.max(0, Math.min(1, (cart.body.position.x + 6) / 11.6));
+      ctx.hud.setMeter('CART PROGRESS', f, `${Math.round(f * 100)}%`);
+    } else if (ctx.challenge === 'cargo' && egg) {
+      const d = egg.body.position.distanceTo(egg.homePos);
+      const f = Math.max(0, Math.min(1, 1 - d / 0.6));
+      ctx.hud.setMeter('CARGO INTEGRITY', egg.cracked ? 0 : f, egg.cracked ? 'CRACKED' : `${Math.round(f * 100)}%`);
+    }
+  }
+
   function update() {
+    updateMeter();
     if (cartRolling && cart && ctx.mode === 'play' && state === 'playing') {
       const b = cart.body;
       if (b.position.x < 5.6 && b.position.y > -2 && b.velocity.x < 3.5) {

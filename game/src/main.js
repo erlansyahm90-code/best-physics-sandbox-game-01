@@ -359,6 +359,13 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// Win celebration window (physics clock): while it runs, the loop drops to
+// slow motion so the confetti volley and the banner land together.
+ctx.celebrateUntil = 0;
+ctx.startCelebration = function startCelebration() {
+  ctx.celebrateUntil = ctx.nowMs() + 2200;
+};
+
 // Rocket thrust: 1,2 s along the rocket's own axis.
 const rocketsFiring = new Map(); // partId -> until timestamp
 function fireRocket(part) {
@@ -380,12 +387,11 @@ function updateSpecialParts(now, dt) {
       if (now > rocketsFiring.get(p.id)) { rocketsFiring.delete(p.id); continue; }
       const up = new THREE.Vector3(0, 1, 0).applyQuaternion(p.mesh.quaternion);
       p.body.applyForce(new CANNON.Vec3(up.x * 26, up.y * 26, up.z * 26));
-      if (Math.random() < 0.5) {
-        effects.burst(
-          { x: p.mesh.position.x - up.x * 0.5, y: p.mesh.position.y - up.y * 0.5, z: p.mesh.position.z - up.z * 0.5 },
-          2, 0.8, 0xffc060,
-        );
-      }
+      // Exhaust trail every frame of the burn: a bright flame core at the
+      // nozzle, then a paler smoke puff a step behind it.
+      const nx = p.mesh.position.x - up.x * 0.55, ny = p.mesh.position.y - up.y * 0.55, nz = p.mesh.position.z - up.z * 0.55;
+      effects.burst({ x: nx, y: ny, z: nz }, 3, 0.9, 0xffa040, 0.5);
+      effects.burst({ x: nx - up.x * 0.3, y: ny - up.y * 0.3, z: nz - up.z * 0.3 }, 2, 0.55, 0xbfae94, 0.8);
     }
     if (p.type === 'balloon') {
       if (!balloonsLift.has(p.id)) balloonsLift.set(p.id, now + 6000);
@@ -414,7 +420,8 @@ function loop(now) {
   lastT = now;
   const paused = effects.getHitPause() > 0;
   if (ctx.mode === 'play' && !paused && !ctx.frozen) {
-    const scale = ctx.slowMo ? 0.35 : 1;
+    const celebrating = ctx.celebrateUntil && ctx.nowMs() < ctx.celebrateUntil;
+    const scale = ctx.slowMo ? 0.35 : celebrating ? 0.22 : 1;
     acc += dt * scale;
     while (acc >= 1 / 60) {
       ctx.phys.step(1 / 60);

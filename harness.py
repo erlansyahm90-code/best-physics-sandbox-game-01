@@ -13,8 +13,8 @@ from pathlib import Path
 
 from patchright.sync_api import sync_playwright
 
-BASE = "http://127.0.0.1:8080"
-ENTRY = Path("/home/hatch/workspace/makefun/entry-physics")
+BASE = "http://127.0.0.1:8090"
+ENTRY = Path("/home/hatch/workspace/makefun/entry-physics-v2")
 SHOTS = [
     ("1-cover.jpg", "?shot=cover"),
     ("2-bridge.jpg", "?shot=bridge"),

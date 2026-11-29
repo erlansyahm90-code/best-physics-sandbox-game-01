@@ -13,6 +13,8 @@ export function createHud(ctx) {
       <div id="mode-pill">BUILD</div>
     </div>
     <div id="cards"></div>
+    <div id="meter" class="hidden"><div id="meter-label">CROWN HEIGHT</div><div id="meter-track"><div id="meter-fill"></div></div><div id="meter-value">100%</div></div>
+    <div id="hero-title" class="hidden"><div class="hero-name">CRASH<span>WORKS</span></div><div class="hero-sub">BUILD IT · WRECK IT · LAUNCH IT</div></div>
     <div id="toolbar"></div>
     <div id="playbar">
       <button id="btn-play" class="big">▶ PLAY</button>
@@ -106,8 +108,20 @@ export function createHud(ctx) {
   }
   function hideBanner() { document.getElementById('banner').classList.add('hidden'); }
 
+  const meterEl = document.getElementById('meter');
+  const meterFill = document.getElementById('meter-fill');
+  function setMeter(label, frac, valueText) {
+    document.getElementById('meter-label').textContent = label;
+    meterFill.style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`;
+    document.getElementById('meter-value').textContent = valueText;
+    meterEl.classList.remove('hidden');
+  }
+  function hideMeter() { meterEl.classList.add('hidden'); }
+  function showHeroTitle() { document.getElementById('hero-title').classList.remove('hidden'); }
+  function hideHeroTitle() { document.getElementById('hero-title').classList.add('hidden'); }
+
   return {
-    flash, showBanner, hideBanner,
+    flash, showBanner, hideBanner, setMeter, hideMeter, showHeroTitle, hideHeroTitle,
     setSelectedPart(type) {
       for (const [t, b] of Object.entries(toolBtns)) b.classList.toggle('active', t === type);
     },
